@@ -115,6 +115,19 @@ ul,ol{padding-left:20px;margin:6px 0}
 .weeknav .wl{text-align:center;font:700 22px "Barlow Condensed",system-ui,sans-serif}
 .weeknav .wl small{display:block;font:500 13px Barlow,system-ui,sans-serif;color:var(--mute)}
 .seg button .st{color:var(--ok);font-weight:700}
+.prog{padding:12px 14px}
+.prog .pt{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:15px}
+.prog .pt span:last-child{color:var(--mute);font-weight:500}
+.prog .pb{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin-top:8px}
+.prog .pb i{display:block;height:100%;background:var(--acc);border-radius:5px;transition:width .3s}
+.prog.full .pb i{background:var(--ok)}
+.exh[data-tog]{cursor:pointer;user-select:none;-webkit-user-select:none}
+.chev{color:var(--mute);font-size:16px;margin-left:auto;transition:transform .2s}
+.ex.collapsed .chev{transform:rotate(-90deg)}
+.ex.collapsed .chips,.ex.collapsed .cue,.ex.collapsed .sug,.ex.collapsed .wu,.ex.collapsed .sets,.ex.collapsed .last{display:none}
+.sum{margin:6px 0 0 34px;font-size:14px;color:var(--mute)}
+.sum b{color:var(--ok)}
+@media(max-width:600px){.sum{margin-left:0}}
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mute);font-size:13px}.stack td:empty{display:none}.rx,.chips,.cue,.sug,.wu,.sets,.last{margin-left:0;padding-left:0}}
 @media(prefers-reduced-motion:no-preference){.timer.go{animation:p 1s ease-in-out 3}@keyframes p{50%{filter:brightness(1.3)}}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
@@ -131,6 +144,7 @@ ul,ol{padding-left:20px;margin:6px 0}
   <div class="seg" id="days"></div>
   <div class="seg two" id="parts"></div>
   <div id="sessmeta" class="sessmeta"></div>
+  <div class="card prog" id="prog"></div>
   <div class="card" id="elbow"></div>
   <div id="exlist"></div>
   <div class="card"><label for="note">Session notes</label><textarea id="note" placeholder="How did the elbow feel? Anything to change next time?"></textarea><button id="finish" class="primary" type="button">Finish session</button></div>
@@ -154,7 +168,7 @@ ul,ol{padding-left:20px;margin:6px 0}
     <div class="btnrow"><button class="btn" id="importFileBtn" type="button">Choose backup file</button><input type="file" id="importFile" accept=".json,application/json,text/plain" hidden></div>
     <label for="importText">Or paste log text</label><textarea id="importText" placeholder='{"sessions":{…},"settings":{…}}'></textarea>
     <button class="btn" id="importBtn" type="button">Import pasted text</button> <span class="muted" id="copymsg" role="status"></span></div>
-  <div class="card"><h2 style="margin-top:0">App version</h2><p class="muted" style="margin-top:0">Version 2026-12-13 · week switcher. Updates install by themselves when you have signal.</p><button class="btn" id="updBtn" type="button">Check for update</button> <span class="muted" id="updMsg" role="status"></span></div>
+  <div class="card"><h2 style="margin-top:0">App version</h2><p class="muted" style="margin-top:0">Version 2026-12-13 · progress bar and collapsible exercises. Updates install by themselves when you have signal.</p><button class="btn" id="updBtn" type="button">Check for update</button> <span class="muted" id="updMsg" role="status"></span></div>
   <div id="planbody"></div>
 </section>
 </main>
@@ -215,7 +229,7 @@ const fmtD=s=>parse(s).toLocaleDateString(undefined,{month:"short",day:"numeric"
 const r5=x=>Math.round(x/5)*5;
 const LS="pblog.v1";
 let S={sessions:{},settings:{start:null,updated:0}};
-let cur=null,view="today",day=0,part="lunch",VW=null;
+let cur=null,view="today",day=0,part="lunch",VW=null;const OPEN={};
 const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
 function loadLocal(){try{const o=JSON.parse(localStorage.getItem(LS)||"null");if(o&&o.sessions)S=o;if(!S.settings)S.settings={start:null,updated:0}}catch(e){}}
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(S));return true}catch(e){return false}}
@@ -281,18 +295,23 @@ function exCard(e,idx){
   if(e.core)return `<article class="ex${cur.core?" complete":""}" data-ex="core"><div class="core"><div><div class="exh"><span class="num">${e.n}</span><h3>${e.name}</h3></div><div class="cue" style="margin-top:4px">${e.rt}. ${e.cue}</div></div><button type="button" class="btn" id="coreBtn" aria-pressed="${cur.core}">${cur.core?"Done ✓":"Mark done"}</button></div></article>`;
   const x=exState(e),a=advice(e,x),last=lastLog(e.id,x.v||0),w=cur.week;
   const eff=e.rehab?"Light":(w<=2?"RPE 7":w===8?"Easy (deload)":"RPE "+e.rpe);
-  const done=x.sets.slice(0,nSets(e,w)).every(s=>s.d);
+  const done=x.sets.slice(0,nSets(e,w)).every(s=>s.d),ok=x.sets.slice(0,nSets(e,w)).filter(s=>s.d),k=cur.id+"|"+e.id,col=k in OPEN?!OPEN[k]:done;
   const W=x.sets.find(s=>+s.w)?.w||a.w;
   const wu=idx===0?`<div class="wu">Warm-up first: ${W?`${r5(W*.5)} lb × 8, then ${r5(W*.75)} lb × 4`:"50% × 8, then 75% × 4"}.</div>`:"";
-  return `<article class="ex${e.ss||e.ssb?" ss":""}${done?" complete":""}" data-ex="${e.id}">
-   <div class="exh"><span class="num">${e.n}</span><h3>${e.name}${e.straps?'<span class="badge">Straps</span>':""}${e.rehab?'<span class="badge">Rehab</span>':""}</h3>
+  return `<article class="ex${e.ss||e.ssb?" ss":""}${done?" complete":""}${col?" collapsed":""}" data-ex="${e.id}">
+   <div class="exh" data-tog role="button" tabindex="0" aria-expanded="${!col}"><span class="num">${e.n}</span><h3>${e.name}${e.straps?'<span class="badge">Straps</span>':""}${e.rehab?'<span class="badge">Rehab</span>':""}</h3><span class="chev" aria-hidden="true">▾</span>
    <div class="rx"><b>${nSets(e,w)} × ${e.r[0]===e.r[1]?e.r[0]:e.r[0]+"–"+e.r[1]}${e.per?" "+e.per:""}</b> · rest ${e.rt} · ${eff}</div></div>
+   ${col?`<div class="sum">${done?"<b>✓ Done</b> · ":`${ok.length} of ${nSets(e,w)} sets · `}${ok.length?ok.map(s=>esc(s.w||"–")+"×"+esc(s.r)).join(", "):"tap to open"}</div>`:""}
    ${e.v?`<div class="chips">${e.v.map((v,i)=>`<button type="button" class="chip" data-v="${i}" aria-pressed="${(x.v||0)===i}">${v}</button>`).join("")}</div>`:""}
    <p class="cue">${e.cue}</p><p class="sug${a.up?" up":""}">${esc(a.t)}</p>${wu}
    <div class="sets"><div class="unit"><span></span><span>lb</span><span></span><span>reps</span><span></span></div>${x.sets.slice(0,nSets(e,w)).map((_,i)=>setRow(e,x,i,a,last)).join("")}</div>
    ${last?`<div class="last">Last time (${fmtD(last.s.date)}${e.v?", "+esc(e.v[last.x.v||0]):""}): ${last.x.sets.filter(s=>s.d).map(s=>esc(s.w)+"×"+esc(s.r)).join(", ")}${last.s.pain!=null?" · elbow "+last.s.pain:""}</div>`:""}
   </article>`}
-function renderList(){const list=DAYS[day][part];$("exlist").innerHTML=list.map((e,i)=>exCard(e,i)).join("");$("note").value=cur.note||"";
+function renderProg(){const list=DAYS[day][part];let tot=0,dn=0,exd=0;
+  for(const e of list){if(e.core){tot++;if(cur.core){dn++;exd++}continue}const n=nSets(e,cur.week),x=cur.ex[e.id],c=x?x.sets.slice(0,n).filter(s=>s.d).length:0;tot+=n;dn+=c;if(c>=n)exd++}
+  const pct=tot?Math.round(dn/tot*100):0,el=$("prog");el.classList.toggle("full",dn>=tot);
+  el.innerHTML=`<div class="pt"><span>${dn>=tot?"Workout complete ✓":`${dn} of ${tot} sets done`}</span><span>${exd} of ${list.length} exercises · ${pct}%</span></div><div class="pb" role="progressbar" aria-valuemin="0" aria-valuemax="${tot}" aria-valuenow="${dn}" aria-label="Workout progress"><i style="width:${pct}%"></i></div>`}
+function renderList(){const list=DAYS[day][part];$("exlist").innerHTML=list.map((e,i)=>exCard(e,i)).join("");renderProg();$("note").value=cur.note||"";
   const f=$("finish");f.textContent=cur.done?"Finished ✓ · tap to reopen":"Finish session";f.classList.toggle("ok",!!cur.done)}
 function renderWeekNav(){const w=viewWk(),cw=curWk(),st=slotDate(w,1);
   $("weeknav").innerHTML=`<button type="button" data-wk="-1" aria-label="Previous week" ${w<=1?"disabled":""}>‹</button><div class="wl">Week ${w}${w===cw?" · this week":""}<small>${esc(fmtD(st))} – ${esc(fmtD(addD(st,6)))}</small></div><button type="button" data-wk="1" aria-label="Next week" ${w>=cw?"disabled":""}>›</button>`;
@@ -310,6 +329,7 @@ $("elbow").addEventListener("click",ev=>{const b=ev.target.closest("[data-pain]"
 $("exlist").addEventListener("input",ev=>{const inp=ev.target.closest("input[data-f]");if(!inp)return;const card=inp.closest("[data-ex]"),i=+inp.closest(".set").dataset.i;cur.ex[card.dataset.ex].sets[i][inp.dataset.f]=inp.value.replace(/[^\d.]/g,"");touch()});
 $("exlist").addEventListener("click",ev=>{
   if(ev.target.closest("#coreBtn")){cur.core=!cur.core;touch();renderList();return}
+  const tg=ev.target.closest("[data-tog]");if(tg){const a=tg.closest("[data-ex]");OPEN[cur.id+"|"+a.dataset.ex]=a.classList.contains("collapsed");renderList();return}
   const card=ev.target.closest("[data-ex]");if(!card)return;const e=DAYS[day][part].find(z=>z.id===card.dataset.ex),x=cur.ex[e.id];
   const chip=ev.target.closest(".chip");if(chip){x.v=+chip.dataset.v;touch();renderList();return}
   const chk=ev.target.closest(".chk");if(!chk)return;unlock();
@@ -318,6 +338,7 @@ $("exlist").addEventListener("click",ev=>{
     const n=nSets(e,cur.week),list=DAYS[day][part],k=list.indexOf(e);
     if(e.ss)startTimer(0,`Straight to ${e.ss}`);else if(e.rest){const nx=i+1<n?`Next: ${e.name}, set ${i+2}`:(list[k+1]?`Next: ${list[k+1].name}`:"Last set done");startTimer(e.rest,nx)}}
   else s.d=false;touch();renderList();renderPickers()});
+$("exlist").addEventListener("keydown",ev=>{const tg=ev.target.closest("[data-tog]");if(tg&&(ev.key==="Enter"||ev.key===" ")){ev.preventDefault();tg.click()}});
 $("note").addEventListener("input",ev=>{cur.note=ev.target.value;touch()});
 $("finish").addEventListener("click",()=>{cur.done=!cur.done;if(cur.done)cur.finishedAt=Date.now();touch();renderList();renderPickers();if(cur.done)window.scrollTo({top:0,behavior:"smooth"})});
 $("wk").addEventListener("click",()=>show("plan"));

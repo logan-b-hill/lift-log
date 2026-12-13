@@ -1,6 +1,6 @@
 // Offline support. Loads the newest version when there's signal (waits at most 3 s),
 // otherwise opens the saved copy. A new version reloads open windows automatically.
-const V = "pblog-app-v6";
+const V = "pblog-app-v7";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {
