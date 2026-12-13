@@ -154,6 +154,7 @@ ul,ol{padding-left:20px;margin:6px 0}
     <div class="btnrow"><button class="btn" id="importFileBtn" type="button">Choose backup file</button><input type="file" id="importFile" accept=".json,application/json,text/plain" hidden></div>
     <label for="importText">Or paste log text</label><textarea id="importText" placeholder='{"sessions":{…},"settings":{…}}'></textarea>
     <button class="btn" id="importBtn" type="button">Import pasted text</button> <span class="muted" id="copymsg" role="status"></span></div>
+  <div class="card"><h2 style="margin-top:0">App version</h2><p class="muted" style="margin-top:0">Version 2026-12-13 · week switcher. Updates install by themselves when you have signal.</p><button class="btn" id="updBtn" type="button">Check for update</button> <span class="muted" id="updMsg" role="status"></span></div>
   <div id="planbody"></div>
 </section>
 </main>
@@ -418,7 +419,12 @@ $("installTip").addEventListener("click",ev=>{if(ev.target.closest("#tipX")){loc
 loadLocal();pickDefault();renderToday();showTip();
 setSync(Object.keys(S.sessions).length?"Saved on this phone"+lastBackupNote():"Ready · saves on this phone");
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-if("serviceWorker" in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+if("serviceWorker" in navigator&&location.protocol!=="file:"){const had=!!navigator.serviceWorker.controller;let reloaded=false;
+  navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(()=>{});
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(had&&!reloaded){reloaded=true;location.reload()}});
+  const chk=()=>navigator.serviceWorker.getRegistration().then(r=>r&&r.update()).catch(()=>{});
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")chk()});
+  $("updBtn").addEventListener("click",async()=>{$("updMsg").textContent="Checking…";await chk();setTimeout(()=>location.reload(),1500)})}
 }
 </script>
 </body></html>
