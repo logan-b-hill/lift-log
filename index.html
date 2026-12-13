@@ -104,6 +104,8 @@ ul,ol{padding-left:20px;margin:6px 0}
 .muted{color:var(--mute);font-size:14px}
 .hist td:first-child{white-space:nowrap}
 .install{display:none}
+.resume{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.resume p{margin:0;font-size:15px}
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mute);font-size:13px}.stack td:empty{display:none}.rx,.chips,.cue,.sug,.wu,.sets,.last{margin-left:0;padding-left:0}}
 @media(prefers-reduced-motion:no-preference){.timer.go{animation:p 1s ease-in-out 3}@keyframes p{50%{filter:brightness(1.3)}}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
@@ -114,6 +116,7 @@ ul,ol{padding-left:20px;margin:6px 0}
 <main>
 <section id="v-today">
   <div class="card install" id="installTip"><b>Add this to your home screen</b><p class="muted" style="margin:4px 0 8px">In Safari, tap the Share button, then <b>Add to Home Screen</b>. It then opens full screen like an app and works with no signal. <span id="importHint"></span></p><button class="btn" id="tipX" type="button">Got it</button></div>
+  <div class="card resume" id="resume" hidden></div>
   <div id="phase" class="phase"></div>
   <div class="seg" id="days"></div>
   <div class="seg two" id="parts"></div>
@@ -194,7 +197,7 @@ const fmtD=s=>parse(s).toLocaleDateString(undefined,{month:"short",day:"numeric"
 const r5=x=>Math.round(x/5)*5;
 const LS="pblog.v1";
 let S={sessions:{},settings:{start:null,updated:0}};
-let cur=null,view="today",day=0,part="lunch";
+let cur=null,view="today",day=0,part="lunch",SDATE=null;
 const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
 function loadLocal(){try{const o=JSON.parse(localStorage.getItem(LS)||"null");if(o&&o.sessions)S=o;if(!S.settings)S.settings={start:null,updated:0}}catch(e){}}
 function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(S));return true}catch(e){return false}}
@@ -211,8 +214,8 @@ function touch(){if(!S.settings.start){S.settings.start=startDate();S.settings.u
   cur.updated=Date.now();S.sessions[cur.id]=cur;setSync(saveLocal()?"Saved on this phone"+lastBackupNote():"Could not save: phone storage is full")}
 
 // ---------- session ----------
-function sid(){return TODAY+"_d"+(day+1)+"_"+part}
-function openSession(){const id=sid();cur=S.sessions[id]||{id,date:TODAY,day:day+1,part,week:weekOf(TODAY),pain:null,ex:{},core:false,note:"",done:false,updated:0}}
+function sid(){return (SDATE||TODAY)+"_d"+(day+1)+"_"+part}
+function openSession(){const id=sid(),dt=SDATE||TODAY;cur=S.sessions[id]||{id,date:dt,day:day+1,part,week:weekOf(dt),pain:null,ex:{},core:false,note:"",done:false,updated:0};cur.week=weekOf(cur.date)}
 function sorted(){return Object.values(S.sessions).sort((a,b)=>(b.date+b.updated).localeCompare(a.date+a.updated)||b.updated-a.updated)}
 function logged(x){return x&&x.sets&&x.sets.some(s=>s.d)}
 function lastLog(exId,variant){const list=sorted().filter(s=>s.id!==cur.id&&s.date<=cur.date&&logged(s.ex&&s.ex[exId]));
@@ -240,7 +243,7 @@ function renderPickers(){
   $("days").innerHTML=DAYS.map((d,i)=>`<button type="button" data-day="${i}" aria-pressed="${i===day}">${d.name}<small>${d.sub}</small></button>`).join("");
   $("parts").innerHTML=Object.keys(PART).map(k=>`<button type="button" data-part="${k}" aria-pressed="${k===part}">${PART[k]}<small>${PARTSUB[k]}</small></button>`).join("");
   const done=Object.values(S.sessions).filter(s=>s.done&&weekOf(s.date)===weekOf(TODAY)).length;
-  $("sessmeta").textContent=`${fmtD(TODAY)} · ${done} of 6 sessions finished this week`+(cur.done?" · this session is finished":"")}
+  $("sessmeta").textContent=`${fmtD(SDATE||TODAY)} · ${done} of 6 sessions finished this week`+(cur.done?" · this session is finished":"")}
 function renderElbow(){const p=cur.pain;
   $("elbow").innerHTML=`<label>Left elbow pain right now (0–10)</label><div class="pain">${[0,1,2,3,4,5,6].map(i=>`<button type="button" data-pain="${i}" class="${i?"":"z"}" aria-pressed="${p===i}">${i===6?"6+":i}</button>`).join("")}</div>`+
   (p==null?`<div class="muted" style="margin-top:6px">Weight increases need a 0 here.</div>`:p===0?`<div class="good">Pain-free. Increases are allowed where you earned them.</div>`:`<div class="warn">Elbow pain at ${p===6?"6+":p}: hold every weight today, keep straps on and grips neutral. No increases until you log a 0.</div>`)}
@@ -263,7 +266,15 @@ function exCard(e,idx){
   </article>`}
 function renderList(){const list=DAYS[day][part];$("exlist").innerHTML=list.map((e,i)=>exCard(e,i)).join("");$("note").value=cur.note||"";
   const f=$("finish");f.textContent=cur.done?"Finished ✓ · tap to reopen":"Finish session";f.classList.toggle("ok",!!cur.done)}
-function renderToday(){openSession();renderHead();renderPickers();renderElbow();renderList()}
+function renderResume(){const el=$("resume");const cnt=s=>Object.values(s.ex||{}).reduce((n,x)=>n+(x.sets||[]).filter(z=>z.d).length,0);
+  if(SDATE){el.hidden=false;el.innerHTML=`<p><b>Viewing ${esc(fmtD(SDATE))}</b> · edit any set, then go back.</p><button class="btn" type="button" data-go="today">Back to today</button>`;return}
+  const last=sorted().find(s=>s.date<TODAY&&cnt(s));
+  if(!last||Object.values(cur.ex||{}).some(logged)){el.hidden=true;return}
+  el.hidden=false;el.innerHTML=`<p>Last logged: <b>${esc(fmtD(last.date))} · Day ${esc(last.day)} ${esc(PART[last.part]||"")}</b>, ${cnt(last)} sets${last.done?"":", not finished"}. Today starts a fresh session below.</p><button class="btn" type="button" data-open="${esc(last.id)}">Open it</button>`}
+function renderToday(){openSession();renderResume();renderHead();renderPickers();renderElbow();renderList()}
+$("resume").addEventListener("click",ev=>{const o=ev.target.closest("[data-open]"),g=ev.target.closest("[data-go]");
+  if(o){const s=S.sessions[o.dataset.open];if(!s)return;SDATE=s.date;day=s.day-1;part=s.part;renderToday();window.scrollTo(0,0)}
+  else if(g){SDATE=null;pickDefault();renderToday();window.scrollTo(0,0)}});
 
 // ---------- events: today ----------
 $("days").addEventListener("click",ev=>{const b=ev.target.closest("[data-day]");if(!b)return;day=+b.dataset.day;renderToday()});
@@ -368,7 +379,7 @@ function pickDefault(){const last=sorted().find(s=>Object.values(s.ex||{}).some(
 
 // A home-screen app can stay open for days: roll over to the new date when it comes back.
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState!=="visible")return;loadLocal();
-  const t=ymd(new Date());if(t!==TODAY){TODAY=t;pickDefault()}
+  const t=ymd(new Date());if(t!==TODAY){TODAY=t;SDATE=null;pickDefault()}
   const a=document.activeElement;if(view==="today"&&!(a&&a.closest&&a.closest("#v-today")&&a.tagName!=="BUTTON"))renderToday()});
 
 // First-run tip: shown in Safari until installed, and inside the app until a log is imported.
