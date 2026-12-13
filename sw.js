@@ -1,6 +1,6 @@
 // Offline support. Opens instantly from the cached copy (no waiting on a weak gym signal)
 // and fetches any update in the background for next launch.
-const V = "pblog-app-v4";
+const V = "pblog-app-v5";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {
