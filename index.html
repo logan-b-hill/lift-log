@@ -12,10 +12,13 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#efede8,#111213);--panel:light-dark(#fff,#1b1d1f);--ink:light-dark(#151515,#eeece8);--mute:light-dark(#5e5d59,#a3a19c);--line:light-dark(#dcd8d0,#2e3134);--acc:light-dark(#cf2a1d,#ff5d4d);--accbg:light-dark(#fbe7e4,#3a1714);--ok:light-dark(#1f6f43,#5fd394);--okbg:light-dark(#e2f2e8,#12301f);--iron:light-dark(#24282c,#0a0b0c)}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+.oops{position:fixed;inset:auto 0 0 0;z-index:20;background:#cf2a1d;color:#fff;padding:14px 16px calc(14px + env(safe-area-inset-bottom));font:15px/1.4 system-ui,sans-serif}
+.oops button{margin:8px 8px 0 0;min-height:44px;padding:0 14px;border-radius:8px;border:0;font-weight:700}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(96px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent}
 h1,h2,h3,.cond{font-family:"Barlow Condensed",Barlow,system-ui,sans-serif;font-weight:700;line-height:1.05;margin:0}
@@ -148,6 +151,13 @@ ul,ol{padding-left:20px;margin:6px 0}
 </section>
 </main>
 <div class="timer" id="timer" hidden><div class="in"><div class="t" id="tt">0:00</div><div class="lbl" id="tl">Rest</div><button id="tm" type="button" aria-label="Minus 15 seconds">−15</button><button id="tp" type="button" aria-label="Plus 15 seconds">+15</button><button id="tx" type="button">Skip</button></div><div class="bar"><i id="tb"></i></div></div>
+<script>
+function pbOops(err){if(document.getElementById("oops"))return;const d=document.createElement("div");d.id="oops";d.className="oops";d.innerHTML="<b>Something went wrong loading the log.</b> Your saved sessions are safe on this phone.<br><button type=\"button\" id=\"oopsCopy\">Copy my saved log</button><button type=\"button\" id=\"oopsReload\">Reload</button><div id=\"oopsMsg\" style=\"margin-top:6px;opacity:.85;font-size:13px\"></div>";document.body.appendChild(d);
+  document.getElementById("oopsMsg").textContent="Details: "+String(err&&err.message||err).slice(0,160);
+  document.getElementById("oopsCopy").onclick=async()=>{try{await navigator.clipboard.writeText(localStorage.getItem("pblog.v1")||"");document.getElementById("oopsMsg").textContent="Copied. Paste it into Notes to keep it safe."}catch(e){document.getElementById("oopsMsg").textContent="Copy was blocked."}};
+  document.getElementById("oopsReload").onclick=()=>location.reload()}
+window.addEventListener("error",e=>pbOops(e.error||e.message));
+</script>
 <script>
 {
 const DAYS=[

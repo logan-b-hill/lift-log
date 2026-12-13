@@ -1,5 +1,6 @@
-// Offline support: keeps the app shell cached so the log opens at the gym with no signal.
-const V = "pblog-app-v3";
+// Offline support. Opens instantly from the cached copy (no waiting on a weak gym signal)
+// and fetches any update in the background for next launch.
+const V = "pblog-app-v4";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {
@@ -12,27 +13,26 @@ self.addEventListener("activate", e => {
     .then(() => self.clients.claim()));
 });
 
+function refresh(req, key) {
+  return fetch(req).then(res => {
+    if (res && res.ok && !res.redirected) {
+      const copy = res.clone();
+      caches.open(V).then(c => c.put(key || req, copy));
+    }
+    return res;
+  });
+}
+
 self.addEventListener("fetch", e => {
   const req = e.request;
-  if (req.method !== "GET") return;
-  // Pages: try the network first so updates arrive, fall back to the cached copy offline.
+  if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return;
   if (req.mode === "navigate") {
-    e.respondWith(fetch(req).then(res => {
-      const copy = res.clone();
-      caches.open(V).then(c => c.put("./index.html", copy));
-      return res;
-    }).catch(() => caches.match("./index.html")));
+    e.respondWith(caches.match("./index.html").then(hit => {
+      const net = refresh(req, "./index.html");
+      if (hit) { e.waitUntil(net.catch(() => {})); return hit; }
+      return net.catch(() => new Response("Offline. Open the app again when you have signal.", {headers: {"Content-Type": "text/plain"}}));
+    }));
     return;
   }
-  // Everything else (icons, fonts): cached copy first, refreshed in the background.
-  e.respondWith(caches.match(req).then(hit => {
-    const net = fetch(req).then(res => {
-      if (res && (res.ok || res.type === "opaque")) {
-        const copy = res.clone();
-        caches.open(V).then(c => c.put(req, copy));
-      }
-      return res;
-    }).catch(() => hit);
-    return hit || net;
-  }));
+  e.respondWith(caches.match(req).then(hit => hit || refresh(req)));
 });
