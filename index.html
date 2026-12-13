@@ -207,7 +207,7 @@ const nSets=(e,w)=>w===8?2:e.sets;
 // ---------- saving ----------
 function setSync(t){$("sync").textContent=t}
 function lastBackupNote(){const b=+localStorage.getItem(LS+".backup")||0;if(!Object.keys(S.sessions).length)return"";if(!b)return" · no backup saved yet";const days=Math.floor((Date.now()-b)/864e5);return days>=7?` · last backup ${days} days ago`:""}
-function touch(){if(!S.settings.start){S.settings.start=startDate();S.settings.updated=Date.now()}
+function touch(){if(!S.settings.start){S.settings.start=startDate();S.settings.updated=0}
   cur.updated=Date.now();S.sessions[cur.id]=cur;setSync(saveLocal()?"Saved on this phone"+lastBackupNote():"Could not save: phone storage is full")}
 
 // ---------- session ----------
