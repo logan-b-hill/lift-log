@@ -1,0 +1,14 @@
+# Lift Log rest-timer alert server (Cloudflare Worker, free plan).
+# Stores only a push subscription and a timer end time. Deployed by .github/workflows/deploy-worker.yml
+name = "lift-log-push"
+main = "worker.js"
+compatibility_date = "2025-09-01"
+workers_dev = true
+
+[[durable_objects.bindings]]
+name = "TIMERS"
+class_name = "Timer"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Timer"]
