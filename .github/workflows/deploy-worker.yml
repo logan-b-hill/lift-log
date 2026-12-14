@@ -18,6 +18,13 @@ jobs:
           ID=$(curl -s -H "Authorization: Bearer $T" "https://api.cloudflare.com/client/v4/accounts?per_page=5" | jq -r '.result[0].id // empty')
           if [ -z "$ID" ]; then echo "Could not read the Cloudflare account id with this token"; exit 1; fi
           echo "acct=$ID" >> "$GITHUB_OUTPUT"
+          SUB=$(curl -s -H "Authorization: Bearer $T" "https://api.cloudflare.com/client/v4/accounts/$ID/workers/subdomain" | jq -r '.result.subdomain // empty')
+          if [ -z "$SUB" ]; then
+            SUB="liftlog-$(openssl rand -hex 3)"
+            echo "Registering workers.dev subdomain $SUB"
+            curl -s -X PUT -H "Authorization: Bearer $T" -H "Content-Type: application/json" -d "{\"subdomain\":\"$SUB\"}" "https://api.cloudflare.com/client/v4/accounts/$ID/workers/subdomain" | jq -c '{success,errors}'
+          fi
+          echo "Worker URL: https://lift-log-push.$SUB.workers.dev"
       - uses: actions/checkout@v4
         if: steps.tok.outputs.ok == 'yes'
       - uses: cloudflare/wrangler-action@v3
