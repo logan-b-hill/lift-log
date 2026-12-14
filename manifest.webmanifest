@@ -1,6 +1,6 @@
 {
-  "name": "Powerbuilding Log",
-  "short_name": "Lift Log",
+  "name": "Lift Log V1.3",
+  "short_name": "Lift Log V1.3",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

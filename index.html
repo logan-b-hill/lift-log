@@ -2,12 +2,12 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Powerbuilding Log</title>
+<title>Lift Log V1.3</title>
 <meta name="theme-color" content="#24282c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Lift Log">
+<meta name="apple-mobile-web-app-title" content="Lift Log V1.3">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -132,7 +132,7 @@ ul,ol{padding-left:20px;margin:6px 0}
 @media(prefers-reduced-motion:no-preference){.timer.go{animation:p 1s ease-in-out 3}@keyframes p{50%{filter:brightness(1.3)}}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <header class="top">
-  <div class="hrow"><h1>Training log</h1><button id="wk" class="wk" type="button">Week 1 of 8</button><div class="sync" id="sync">Loading your log…</div></div>
+  <div class="hrow"><h1>Lift Log V1.3</h1><button id="wk" class="wk" type="button">Week 1 of 8</button><div class="sync" id="sync">Loading your log…</div></div>
   <nav class="tabs" role="tablist"><button data-v="today" aria-selected="true">Today</button><button data-v="history" aria-selected="false">History</button><button data-v="plan" aria-selected="false">Plan</button></nav>
 </header>
 <main>
@@ -173,7 +173,7 @@ ul,ol{padding-left:20px;margin:6px 0}
     <div class="btnrow"><button class="btn" id="pushBtn" type="button">Turn on rest alerts</button><button class="btn" id="pushTest" type="button" hidden>Send a test alert</button></div>
     <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="wakeChk" style="width:auto;min-height:0"> Keep screen awake while resting</label>
     <p class="muted" id="pushMsg" role="status"></p></div>
-  <div class="card"><h2 style="margin-top:0">App version</h2><p class="muted" style="margin-top:0">Version 2026-12-14 · rest alerts. Updates install by themselves when you have signal.</p><button class="btn" id="updBtn" type="button">Check for update</button> <span class="muted" id="updMsg" role="status"></span></div>
+  <div class="card"><h2 style="margin-top:0">App version</h2><p class="muted" style="margin-top:0"><b>Lift Log V1.3</b> (Dec 14, 2026): version number in the app name. Updates install by themselves when you have signal.</p><button class="btn" id="updBtn" type="button">Check for update</button> <span class="muted" id="updMsg" role="status"></span></div>
   <div id="planbody"></div>
 </section>
 </main>
