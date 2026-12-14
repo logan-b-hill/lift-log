@@ -168,7 +168,12 @@ ul,ol{padding-left:20px;margin:6px 0}
     <div class="btnrow"><button class="btn" id="importFileBtn" type="button">Choose backup file</button><input type="file" id="importFile" accept=".json,application/json,text/plain" hidden></div>
     <label for="importText">Or paste log text</label><textarea id="importText" placeholder='{"sessions":{…},"settings":{…}}'></textarea>
     <button class="btn" id="importBtn" type="button">Import pasted text</button> <span class="muted" id="copymsg" role="status"></span></div>
-  <div class="card"><h2 style="margin-top:0">App version</h2><p class="muted" style="margin-top:0">Version 2026-12-13 · instant open. Updates install by themselves when you have signal.</p><button class="btn" id="updBtn" type="button">Check for update</button> <span class="muted" id="updMsg" role="status"></span></div>
+  <div class="card"><h2 style="margin-top:0">Rest timer alerts</h2>
+    <p class="muted" style="margin-top:0">Get a lock-screen alert when your rest is up, even with the app closed or the phone locked. While the app is open it also chimes and keeps the screen awake.</p>
+    <div class="btnrow"><button class="btn" id="pushBtn" type="button">Turn on rest alerts</button><button class="btn" id="pushTest" type="button" hidden>Send a test alert</button></div>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="wakeChk" style="width:auto;min-height:0"> Keep screen awake while resting</label>
+    <p class="muted" id="pushMsg" role="status"></p></div>
+  <div class="card"><h2 style="margin-top:0">App version</h2><p class="muted" style="margin-top:0">Version 2026-12-14 · rest alerts. Updates install by themselves when you have signal.</p><button class="btn" id="updBtn" type="button">Check for update</button> <span class="muted" id="updMsg" role="status"></span></div>
   <div id="planbody"></div>
 </section>
 </main>
@@ -346,14 +351,55 @@ $("wk").addEventListener("click",()=>show("plan"));
 // ---------- rest timer ----------
 let tEnd=0,tTot=0,tInt=null,ac=null,beeped=false;
 function unlock(){try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume()}catch(e){}}
-function beep(){try{if(!ac)return;if(ac.state==="suspended")ac.resume();for(let k=0;k<3;k++){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;o.connect(g);g.connect(ac.destination);const t=ac.currentTime+k*.3;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);o.start(t);o.stop(t+.22)}}catch(e){}try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
-function startTimer(sec,label){$("tl").textContent=label;$("timer").hidden=false;tTot=Math.max(sec,1);tEnd=Date.now()+sec*1000;beeped=false;clearInterval(tInt);tick();tInt=setInterval(tick,250)}
+function beep(){try{if(!ac)return;if(ac.state==="suspended")ac.resume();[660,880,1320,660,880,1320].forEach((f,k)=>{const o=ac.createOscillator(),g=ac.createGain();o.type="triangle";o.frequency.value=f;o.connect(g);g.connect(ac.destination);const t=ac.currentTime+k*.16+(k>2?.35:0);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.6,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.start(t);o.stop(t+.32)})}catch(e){}try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
+function startTimer(sec,label){$("tl").textContent=label;$("timer").hidden=false;tTot=Math.max(sec,1);tEnd=Date.now()+sec*1000;beeped=false;clearInterval(tInt);tick();tInt=setInterval(tick,250);if(sec>1){restLabel(label);pushSchedule();wakeOn()}else{pushCancel()}}
 function tick(){const left=Math.max(0,Math.round((tEnd-Date.now())/1000));$("tt").textContent=Math.floor(left/60)+":"+pad(left%60);$("tb").style.width=(100-left/tTot*100)+"%";
   const go=left===0;$("timer").classList.toggle("go",go);if(go&&!beeped){beeped=true;if(tTot>1)beep();$("tl").textContent="Go · "+$("tl").textContent.replace(/^Go · /,"")}
-  if(go&&Date.now()-tEnd>60000){clearInterval(tInt);$("timer").hidden=true}}
-$("tm").onclick=()=>{tEnd-=15000;if(tEnd<Date.now())tEnd=Date.now();tick()};
-$("tp").onclick=()=>{if(tEnd<Date.now()){tEnd=Date.now();beeped=false}tEnd+=15000;tTot=Math.max(tTot,Math.round((tEnd-Date.now())/1000));tick()};
-$("tx").onclick=()=>{clearInterval(tInt);$("timer").hidden=true};
+  if(go&&Date.now()-tEnd>60000){clearInterval(tInt);$("timer").hidden=true;wakeOff()}}
+$("tm").onclick=()=>{tEnd-=15000;if(tEnd<Date.now())tEnd=Date.now();tick();pushSchedule(true)};
+$("tp").onclick=()=>{if(tEnd<Date.now()){tEnd=Date.now();beeped=false}tEnd+=15000;tTot=Math.max(tTot,Math.round((tEnd-Date.now())/1000));tick();pushSchedule(true)};
+$("tx").onclick=()=>{clearInterval(tInt);$("timer").hidden=true;pushCancel();wakeOff()};
+
+// ---------- lock-screen rest alerts (web push) + screen wake lock ----------
+// Only the phone's push address and the timer end time go to the alert server. The log never leaves the phone.
+const PUSH_URL="https://lift-log-push.liftlog-133893.workers.dev";const PK=LS+".push";
+let wl=null,pushT=null;
+function pushSub(){try{return JSON.parse(localStorage.getItem(PK)||"null")}catch(e){return null}}
+function canPush(){return "serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window}
+function isHomeApp(){return navigator.standalone===true||matchMedia("(display-mode: standalone)").matches}
+function pushPost(path,body){return fetch(PUSH_URL+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),keepalive:true}).then(r=>r.json().then(j=>{if(!r.ok)throw new Error(j.error||r.status);return j}))}
+function pushSchedule(debounce){const sub=pushSub();if(!sub||tEnd<=Date.now())return pushCancel();clearTimeout(pushT);
+  const go=()=>pushPost("/schedule",{sub,end:tEnd}).catch(()=>{});if(debounce)pushT=setTimeout(go,600);else go()}
+function pushCancel(){clearTimeout(pushT);const sub=pushSub();if(sub)pushPost("/cancel",{sub}).catch(()=>{})}
+function restLabel(label){try{caches.open("pblog-meta").then(c=>c.put("rest-label",new Response(JSON.stringify({label}),{headers:{"Content-Type":"application/json"}})))}catch(e){}}
+function wakeWanted(){return localStorage.getItem(LS+".wake")!=="0"}
+async function wakeOn(){if(!wakeWanted()||!("wakeLock" in navigator)||wl)return;try{wl=await navigator.wakeLock.request("screen");wl.addEventListener("release",()=>{wl=null})}catch(e){wl=null}}
+function wakeOff(){if(wl){wl.release().catch(()=>{});wl=null}}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&!$("timer").hidden&&tEnd>Date.now())wakeOn()});
+$("wakeChk").checked=wakeWanted();
+$("wakeChk").addEventListener("change",ev=>{localStorage.setItem(LS+".wake",ev.target.checked?"1":"0");if(!ev.target.checked)wakeOff()});
+function pushUI(msg){const on=!!pushSub()&&canPush()&&Notification.permission==="granted";
+  $("pushBtn").textContent=on?"Rest alerts are on · turn off":"Turn on rest alerts";$("pushTest").hidden=!on;
+  let m=msg;if(!m){if(on)m="On for this phone. Alerts arrive on the lock screen when rest ends.";
+    else if(!canPush()||!isHomeApp())m="To use this on iPhone, open Lift Log from its Home Screen icon (Share → Add to Home Screen) on iOS 16.4 or later.";
+    else if(Notification.permission==="denied")m="Notifications are blocked. Turn them on in Settings → Notifications → Lift Log, then tap the button again.";
+    else m="Tap the button, then tap Allow when your phone asks."}
+  $("pushMsg").textContent=m}
+async function pushOn(){unlock();if(!canPush()){pushUI();return}
+  $("pushMsg").textContent="Asking your phone…";
+  try{const perm=await Notification.requestPermission();if(perm!=="granted"){pushUI(perm==="denied"?"Notifications are blocked. Turn them on in Settings → Notifications → Lift Log.":"Not turned on. Tap again and choose Allow.");return}
+    const reg=await navigator.serviceWorker.ready;const {key}=await fetch(PUSH_URL+"/vapid").then(r=>r.json());
+    let s=await reg.pushManager.getSubscription();
+    if(s&&localStorage.getItem(PK+".key")!==key){await s.unsubscribe().catch(()=>{});s=null}
+    if(!s)s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+    const j=s.toJSON();localStorage.setItem(PK,JSON.stringify({endpoint:j.endpoint,keys:j.keys}));localStorage.setItem(PK+".key",key);
+    pushUI("Rest alerts are on. Tap “Send a test alert”, then lock your phone to try it.")}
+  catch(e){pushUI("Couldn't turn on alerts ("+(e&&e.message||e)+"). Check your signal and try again.")}}
+async function pushOff(){pushCancel();localStorage.removeItem(PK);try{const reg=await navigator.serviceWorker.ready;const s=await reg.pushManager.getSubscription();if(s)await s.unsubscribe()}catch(e){}pushUI("Rest alerts are off.")}
+$("pushBtn").addEventListener("click",()=>{pushSub()&&canPush()&&Notification.permission==="granted"?pushOff():pushOn()});
+$("pushTest").addEventListener("click",()=>{const sub=pushSub();if(!sub)return;restLabel("This is a test. Lock your phone now.");$("pushMsg").textContent="Sending… lock your phone, it arrives in about 5 seconds.";
+  pushPost("/test",{sub}).catch(e=>pushUI("Test failed ("+(e&&e.message||e)+"). Try turning alerts off and on again."))});
+try{pushUI()}catch(e){}
 
 // ---------- history ----------
 const HIST=Object.values(EX).filter(e=>!e.core);

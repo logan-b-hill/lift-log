@@ -1,6 +1,7 @@
 // Offline support. Always opens instantly from the saved copy and refreshes it in the
 // background. A new version (new sw.js) installs quietly and the page reloads once onto it.
-const V = "pblog-app-v8";
+const V = "pblog-app-v9";
+const META = "pblog-meta"; // rest-timer label for alerts, kept across versions
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {
@@ -11,7 +12,7 @@ self.addEventListener("install", e => {
 
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k !== V).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => k !== V && k !== META).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
@@ -36,4 +37,21 @@ self.addEventListener("fetch", e => {
     return;
   }
   e.respondWith(caches.match(req).then(hit => hit || fresh(req.url)));
+});
+
+// Rest timer alert. The server sends only {t, end}; the label comes from this phone.
+self.addEventListener("push", e => {
+  e.waitUntil(caches.open(META).then(c => c.match("rest-label")).then(r => r ? r.json() : {}).catch(() => ({}))
+    .then(m => self.registration.showNotification("Rest over · time to lift", {
+      body: (m && m.label) || "Your next set is up.", tag: "rest", renotify: true,
+      icon: "icon-192.png", badge: "icon-192.png", vibrate: [200, 100, 200]
+    })));
+});
+
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({type: "window", includeUncontrolled: true}).then(list => {
+    for (const c of list) if ("focus" in c) return c.focus();
+    return self.clients.openWindow("./");
+  }));
 });
