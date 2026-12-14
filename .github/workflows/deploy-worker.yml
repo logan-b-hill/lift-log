@@ -13,12 +13,18 @@ jobs:
         env:
           T: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
-          if [ -z "$T" ]; then echo "CLOUDFLARE_API_TOKEN secret not set yet, skipping."; echo "ok=no" >> "$GITHUB_OUTPUT"; else echo "ok=yes" >> "$GITHUB_OUTPUT"; fi
+          if [ -z "$T" ]; then echo "CLOUDFLARE_API_TOKEN secret not set yet, skipping."; echo "ok=no" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "ok=yes" >> "$GITHUB_OUTPUT"
+          ID=$(curl -s -H "Authorization: Bearer $T" "https://api.cloudflare.com/client/v4/accounts?per_page=5" | jq -r '.result[0].id // empty')
+          if [ -z "$ID" ]; then echo "Could not read the Cloudflare account id with this token"; exit 1; fi
+          echo "acct=$ID" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         if: steps.tok.outputs.ok == 'yes'
       - uses: cloudflare/wrangler-action@v3
         if: steps.tok.outputs.ok == 'yes'
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ steps.tok.outputs.acct }}
+          wranglerVersion: "4"
           workingDirectory: worker
           command: deploy
