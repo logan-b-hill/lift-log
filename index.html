@@ -2,12 +2,12 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Lift Log V1.3</title>
+<title>Lift Log V1.4</title>
 <meta name="theme-color" content="#24282c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Lift Log V1.3">
+<meta name="apple-mobile-web-app-title" content="Lift Log V1.4">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -96,6 +96,7 @@ select,input[type=date]{height:44px;border:1px solid var(--line);border-radius:8
 .timer .bar{height:4px;background:#3a3f44;margin:8px auto 0;max-width:760px;border-radius:2px;overflow:hidden}
 .timer .bar i{display:block;height:100%;background:var(--acc);width:0}
 .timer.go .bar i{background:#fff}
+.timer .tw{max-width:760px;margin:6px auto 0;font-size:13px;color:#ffd7a8}
 .fig{position:relative;height:200px;margin:8px 0}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
 table{width:100%;border-collapse:collapse;font-size:15px}
 th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
@@ -132,7 +133,7 @@ ul,ol{padding-left:20px;margin:6px 0}
 @media(prefers-reduced-motion:no-preference){.timer.go{animation:p 1s ease-in-out 3}@keyframes p{50%{filter:brightness(1.3)}}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <header class="top">
-  <div class="hrow"><h1>Lift Log V1.3</h1><button id="wk" class="wk" type="button">Week 1 of 8</button><div class="sync" id="sync">Loading your log…</div></div>
+  <div class="hrow"><h1>Lift Log V1.4</h1><button id="wk" class="wk" type="button">Week 1 of 8</button><div class="sync" id="sync">Loading your log…</div></div>
   <nav class="tabs" role="tablist"><button data-v="today" aria-selected="true">Today</button><button data-v="history" aria-selected="false">History</button><button data-v="plan" aria-selected="false">Plan</button></nav>
 </header>
 <main>
@@ -170,14 +171,15 @@ ul,ol{padding-left:20px;margin:6px 0}
     <button class="btn" id="importBtn" type="button">Import pasted text</button> <span class="muted" id="copymsg" role="status"></span></div>
   <div class="card"><h2 style="margin-top:0">Rest timer alerts</h2>
     <p class="muted" style="margin-top:0">Get a lock-screen alert when your rest is up, even with the app closed or the phone locked. While the app is open it also chimes and keeps the screen awake.</p>
-    <div class="btnrow"><button class="btn" id="pushBtn" type="button">Turn on rest alerts</button><button class="btn" id="pushTest" type="button" hidden>Send a test alert</button></div>
+    <div class="btnrow"><button class="btn" id="pushBtn" type="button">Turn on rest alerts</button><button class="btn" id="pushTest" type="button" hidden>Send a test alert</button><button class="btn" id="chimeTest" type="button">Play the chime</button></div>
+    <p class="muted" style="margin:0 0 8px">The chime is silent when your iPhone is on silent mode, unless headphones are in. The lock-screen alert still buzzes.</p>
     <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="wakeChk" style="width:auto;min-height:0"> Keep screen awake while resting</label>
     <p class="muted" id="pushMsg" role="status"></p></div>
-  <div class="card"><h2 style="margin-top:0">App version</h2><p class="muted" style="margin-top:0"><b>Lift Log V1.3</b> (Dec 14, 2026): version number in the app name. Updates install by themselves when you have signal.</p><button class="btn" id="updBtn" type="button">Check for update</button> <span class="muted" id="updMsg" role="status"></span></div>
+  <div class="card"><h2 style="margin-top:0">App version</h2><p class="muted" style="margin-top:0"><b>Lift Log V1.4</b> (Dec 14, 2026): more reliable rest alerts. The chime is timed on the audio clock and re-arms after you switch apps, the lock-screen alert retries when signal is weak, and the app repairs its alert sign-up each time it opens. “Play the chime” button added. Updates install by themselves when you have signal.</p><button class="btn" id="updBtn" type="button">Check for update</button> <span class="muted" id="updMsg" role="status"></span></div>
   <div id="planbody"></div>
 </section>
 </main>
-<div class="timer" id="timer" hidden><div class="in"><div class="t" id="tt">0:00</div><div class="lbl" id="tl">Rest</div><button id="tm" type="button" aria-label="Minus 15 seconds">−15</button><button id="tp" type="button" aria-label="Plus 15 seconds">+15</button><button id="tx" type="button">Skip</button></div><div class="bar"><i id="tb"></i></div></div>
+<div class="timer" id="timer" hidden><div class="in"><div class="t" id="tt">0:00</div><div class="lbl" id="tl">Rest</div><button id="tm" type="button" aria-label="Minus 15 seconds">−15</button><button id="tp" type="button" aria-label="Plus 15 seconds">+15</button><button id="tx" type="button">Skip</button></div><div class="tw" id="tw" role="status" hidden></div><div class="bar"><i id="tb"></i></div></div>
 <script>
 function pbOops(err){if(document.getElementById("oops"))return;const d=document.createElement("div");d.id="oops";d.className="oops";d.innerHTML="<b>Something went wrong loading the log.</b> Your saved sessions are safe on this phone.<br><button type=\"button\" id=\"oopsCopy\">Copy my saved log</button><button type=\"button\" id=\"oopsReload\">Reload</button><div id=\"oopsMsg\" style=\"margin-top:6px;opacity:.85;font-size:13px\"></div>";document.body.appendChild(d);
   document.getElementById("oopsMsg").textContent="Details: "+String(err&&err.message||err).slice(0,160);
@@ -349,28 +351,67 @@ $("finish").addEventListener("click",()=>{cur.done=!cur.done;if(cur.done)cur.fin
 $("wk").addEventListener("click",()=>show("plan"));
 
 // ---------- rest timer ----------
-let tEnd=0,tTot=0,tInt=null,ac=null,beeped=false;
-function unlock(){try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume()}catch(e){}}
-function beep(){try{if(!ac)return;if(ac.state==="suspended")ac.resume();[660,880,1320,660,880,1320].forEach((f,k)=>{const o=ac.createOscillator(),g=ac.createGain();o.type="triangle";o.frequency.value=f;o.connect(g);g.connect(ac.destination);const t=ac.currentTime+k*.16+(k>2?.35:0);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.6,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.start(t);o.stop(t+.32)})}catch(e){}try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
-function startTimer(sec,label){$("tl").textContent=label;$("timer").hidden=false;tTot=Math.max(sec,1);tEnd=Date.now()+sec*1000;beeped=false;clearInterval(tInt);tick();tInt=setInterval(tick,250);if(sec>1){restLabel(label);pushSchedule();wakeOn()}else{pushCancel()}}
+// The chime is booked on the audio clock when rest starts (inside your tap), so it rings on time
+// even if the page's timers get slowed. It is re-booked if the clock drifts (screen off, app switched).
+let tEnd=0,tTot=0,tInt=null,ac=null,beeped=false,chime=[],chimeAt=null;
+function unlock(){try{if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();
+  if(ac.state!=="running"){const p=ac.resume();p&&p.catch&&p.catch(()=>{})}
+  if(!unlock.done){const b=ac.createBuffer(1,1,22050),src=ac.createBufferSource();src.buffer=b;src.connect(ac.destination);src.start(0);unlock.done=1}}catch(e){}}
+// Any tap keeps the sound unlocked (iPhone only allows starting audio from a tap).
+["touchend","click","keydown"].forEach(t=>document.addEventListener(t,unlock,{capture:true,passive:true}));
+function tones(t0){const out=[];[660,880,1320,660,880,1320].forEach((f,k)=>{const o=ac.createOscillator(),g=ac.createGain();o.type="triangle";o.frequency.value=f;o.connect(g);g.connect(ac.destination);const t=t0+k*.16+(k>2?.35:0);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.6,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+.3);o.start(t);o.stop(t+.32);out.push(o)});return out}
+function clearChime(){chime.forEach(o=>{try{o.stop()}catch(e){}});chime=[];chimeAt=null}
+function bookChime(){clearChime();try{if(!ac||ac.state!=="running"||tTot<=1||beeped)return;const lead=(tEnd-Date.now())/1000;if(lead<.05)return;chimeAt=ac.currentTime+lead;chime=tones(chimeAt)}catch(e){}}
+function beep(){try{unlock();if(ac)tones(ac.currentTime+.05)}catch(e){}try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
+function startTimer(sec,label){$("tl").textContent=label;$("timer").hidden=false;tTot=Math.max(sec,1);tEnd=Date.now()+sec*1000;beeped=false;clearInterval(tInt);unlock();bookChime();tick();tInt=setInterval(tick,250);if(sec>1){restLabel(label);pushSchedule();wakeOn()}else{pushCancel()}}
 function tick(){const left=Math.max(0,Math.round((tEnd-Date.now())/1000));$("tt").textContent=Math.floor(left/60)+":"+pad(left%60);$("tb").style.width=(100-left/tTot*100)+"%";
-  const go=left===0;$("timer").classList.toggle("go",go);if(go&&!beeped){beeped=true;if(tTot>1)beep();$("tl").textContent="Go · "+$("tl").textContent.replace(/^Go · /,"")}
+  const go=tEnd<=Date.now();
+  // Re-book the chime if the audio clock stalled or it never got booked.
+  if(!go&&!beeped&&tTot>1&&ac&&ac.state==="running"){const want=ac.currentTime+(tEnd-Date.now())/1000;if(chimeAt===null||Math.abs(want-chimeAt)>.3)bookChime()}
+  $("timer").classList.toggle("go",go);
+  if(go&&!beeped){beeped=true;const late=Date.now()-tEnd;
+    // Booked chime already rang if the audio clock ran on time; otherwise ring now (skip if you were away long).
+    const rang=chimeAt!==null&&ac&&ac.state==="running"&&Math.abs(ac.currentTime-(late/1000)-chimeAt)<.5;
+    if(tTot>1&&!rang&&late<8000){clearChime();beep()}chimeAt=null;
+    $("tl").textContent="Go · "+$("tl").textContent.replace(/^Go · /,"")}
   if(go&&Date.now()-tEnd>60000){clearInterval(tInt);$("timer").hidden=true;wakeOff()}}
-$("tm").onclick=()=>{tEnd-=15000;if(tEnd<Date.now())tEnd=Date.now();tick();pushSchedule(true)};
-$("tp").onclick=()=>{if(tEnd<Date.now()){tEnd=Date.now();beeped=false}tEnd+=15000;tTot=Math.max(tTot,Math.round((tEnd-Date.now())/1000));tick();pushSchedule(true)};
-$("tx").onclick=()=>{clearInterval(tInt);$("timer").hidden=true;pushCancel();wakeOff()};
+$("tm").onclick=()=>{tEnd-=15000;if(tEnd<Date.now())tEnd=Date.now();bookChime();tick();pushSchedule()};
+$("tp").onclick=()=>{if(tEnd<Date.now()){tEnd=Date.now();beeped=false}tEnd+=15000;tTot=Math.max(tTot,Math.round((tEnd-Date.now())/1000));bookChime();tick();pushSchedule()};
+$("tx").onclick=()=>{clearInterval(tInt);clearChime();$("timer").hidden=true;pushCancel();wakeOff()};
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")clearChime();else if(!$("timer").hidden&&tEnd>Date.now())bookChime()});
 
 // ---------- lock-screen rest alerts (web push) + screen wake lock ----------
 // Only the phone's push address and the timer end time go to the alert server. The log never leaves the phone.
 const PUSH_URL="https://lift-log-push.liftlog-133893.workers.dev";const PK=LS+".push";
-let wl=null,pushT=null;
+let wl=null,pushT=null,pushTry=0,opAt=0;
 function pushSub(){try{return JSON.parse(localStorage.getItem(PK)||"null")}catch(e){return null}}
 function canPush(){return "serviceWorker" in navigator&&"PushManager" in window&&"Notification" in window}
 function isHomeApp(){return navigator.standalone===true||matchMedia("(display-mode: standalone)").matches}
 function pushPost(path,body){return fetch(PUSH_URL+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),keepalive:true}).then(r=>r.json().then(j=>{if(!r.ok)throw new Error(j.error||r.status);return j}))}
-function pushSchedule(debounce){const sub=pushSub();if(!sub||tEnd<=Date.now())return pushCancel();clearTimeout(pushT);
-  const go=()=>pushPost("/schedule",{sub,end:tEnd}).catch(()=>{});if(debounce)pushT=setTimeout(go,600);else go()}
-function pushCancel(){clearTimeout(pushT);const sub=pushSub();if(sub)pushPost("/cancel",{sub}).catch(()=>{})}
+// Every change carries a stamp, so the server ignores an older schedule/cancel that arrives late.
+function stamp(){opAt=Math.max(Date.now(),opAt+1);return opAt}
+function alertNote(t){const el=$("tw");if(el){el.textContent=t||"";el.hidden=!t}}
+// Send the newest timer state; retry with backoff when there's no signal, until it lands or the rest is over.
+function pushSend(){clearTimeout(pushT);const sub=pushSub();if(!sub){alertNote("");return}
+  const live=!$("timer").hidden&&tEnd>Date.now()+1500&&tTot>1,at=stamp(),body=live?{sub,end:tEnd,at}:{sub,at},path=live?"/schedule":"/cancel";
+  pushPost(path,body).then(()=>{if(at===opAt){pushTry=0;alertNote("")}}).catch(e=>{if(at!==opAt)return;
+    if(/subscription|gone/i.test(e&&e.message||""))pushRefresh(true);
+    if(live&&tEnd>Date.now()+3000&&pushTry<6){alertNote("Lock-screen alert not set yet (no signal?). Retrying…");pushT=setTimeout(pushSend,[1500,3000,5000,8000,12000,15000][pushTry++])}
+    else if(live)alertNote("Lock-screen alert couldn't be set. Keep the app open for the chime.")})}
+function pushSchedule(){pushTry=0;pushSend()}
+function pushCancel(){pushTry=0;pushSend()}
+addEventListener("online",()=>{if(pushT){clearTimeout(pushT);pushSend()}});
+// iPhone can quietly replace or drop the push address. Check it every time the app opens and fix it.
+async function pushRefresh(force){const old=pushSub();if(!old||!canPush()||Notification.permission!=="granted")return;
+  try{const reg=await navigator.serviceWorker.ready;let s=await reg.pushManager.getSubscription();
+    let st=null;if(s&&!force){try{st=await pushPost("/status",{sub:old})}catch(e){}}
+    const bad=force||(st&&st.last&&(st.last.status===404||st.last.status===410||st.last.status===403));
+    const key=localStorage.getItem(PK+".key")||(await fetch(PUSH_URL+"/vapid").then(r=>r.json())).key;
+    if(s&&bad){await s.unsubscribe().catch(()=>{});s=null}
+    if(!s)s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
+    const j=s.toJSON();if(j.endpoint!==old.endpoint||j.keys.auth!==old.keys.auth){localStorage.setItem(PK,JSON.stringify({endpoint:j.endpoint,keys:j.keys}));localStorage.setItem(PK+".key",key);
+      if(!$("timer").hidden&&tEnd>Date.now())pushSchedule()}}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")pushRefresh()});
 function restLabel(label){try{caches.open("pblog-meta").then(c=>c.put("rest-label",new Response(JSON.stringify({label}),{headers:{"Content-Type":"application/json"}})))}catch(e){}}
 function wakeWanted(){return localStorage.getItem(LS+".wake")!=="0"}
 async function wakeOn(){if(!wakeWanted()||!("wakeLock" in navigator)||wl)return;try{wl=await navigator.wakeLock.request("screen");wl.addEventListener("release",()=>{wl=null})}catch(e){wl=null}}
@@ -400,6 +441,8 @@ $("pushBtn").addEventListener("click",()=>{pushSub()&&canPush()&&Notification.pe
 $("pushTest").addEventListener("click",()=>{const sub=pushSub();if(!sub)return;restLabel("This is a test. Lock your phone now.");$("pushMsg").textContent="Sending… lock your phone, it arrives in about 5 seconds.";
   pushPost("/test",{sub}).catch(e=>pushUI("Test failed ("+(e&&e.message||e)+"). Try turning alerts off and on again."))});
 try{pushUI()}catch(e){}
+$("chimeTest").addEventListener("click",()=>{unlock();beep()});
+pushRefresh();
 
 // ---------- history ----------
 const HIST=Object.values(EX).filter(e=>!e.core);

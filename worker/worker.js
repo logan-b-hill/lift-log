@@ -50,14 +50,18 @@ export default {
     const sub = body && body.sub;
     if (!validSub(sub)) return json(req, { error: "bad subscription" }, 400);
     const stub = env.TIMERS.get(await idFor(env, sub.endpoint));
+    const clean = { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } };
+    // "at" is when the phone made the change; an older change that arrives late is ignored.
+    const at = Number.isFinite(Number(body.at)) ? Number(body.at) : Date.now();
     if (path === "/schedule") {
       const end = Number(body.end);
       if (!Number.isFinite(end) || end < Date.now() - 5000 || end > Date.now() + MAX_REST) return json(req, { error: "bad end" }, 400);
-      await stub.schedule({ endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } }, end);
-      return json(req, { ok: true, end });
+      const applied = await stub.schedule(clean, end, at);
+      return json(req, { ok: true, end, applied });
     }
-    if (path === "/cancel") { await stub.cancel(); return json(req, { ok: true }); }
-    if (path === "/test") { await stub.schedule({ endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } }, Date.now() + 3000); return json(req, { ok: true }); }
+    if (path === "/cancel") { const applied = await stub.cancel(at); return json(req, { ok: true, applied }); }
+    if (path === "/test") { await stub.schedule(clean, Date.now() + 3000, Date.now()); return json(req, { ok: true }); }
+    if (path === "/status") { const s = await stub.status(); return json(req, { ok: true, ...s }); }
     return json(req, { error: "not found" }, 404);
   }
 };
@@ -73,21 +77,40 @@ export class Timer extends DurableObject {
     }
     return k;
   }
-  async schedule(sub, end) {
-    await this.ctx.storage.put({ sub, end });
+  async schedule(sub, end, at) {
+    const last = (await this.ctx.storage.get("at")) || 0;
+    if (at < last) return false;
+    await this.ctx.storage.put({ sub, end, at });
     await this.ctx.storage.setAlarm(Math.max(end, Date.now()));
+    return true;
   }
-  async cancel() {
+  async cancel(at) {
+    const last = (await this.ctx.storage.get("at")) || 0;
+    if (at < last) return false;
     await this.ctx.storage.deleteAlarm();
-    await this.ctx.storage.deleteAll();
+    await this.ctx.storage.delete(["sub", "end"]);
+    await this.ctx.storage.put("at", at);
+    return true;
+  }
+  async status() {
+    return { pending: !!(await this.ctx.storage.get("end")), last: (await this.ctx.storage.get("last")) || null };
   }
   async alarm() {
     const sub = await this.ctx.storage.get("sub");
     const end = await this.ctx.storage.get("end");
-    await this.ctx.storage.deleteAll();
     if (!sub) return;
-    const res = await sendPush(await getKeys(this.env), sub, JSON.stringify({ t: "rest", end }));
-    if (res.status >= 500) throw new Error("push service " + res.status); // alarm retries
+    // A rest alert more than 2 minutes late is no use; drop it.
+    if (end && Date.now() - end > 120000) { await this.ctx.storage.delete(["sub", "end"]); await this.ctx.storage.put("last", { status: "late", at: Date.now() }); return; }
+    let status;
+    try { status = (await sendPush(await getKeys(this.env), sub, JSON.stringify({ t: "rest", end }))).status; }
+    catch (e) { status = "network"; }
+    await this.ctx.storage.put("last", { status, at: Date.now() });
+    // Keep the timer until the push lands, so a retry still has it. Network, rate-limit or server errors retry.
+    if (status === "network" || status === 429 || status >= 500) {
+      await this.ctx.storage.setAlarm(Date.now() + 2000);
+      return;
+    }
+    await this.ctx.storage.delete(["sub", "end"]);
   }
 }
 
