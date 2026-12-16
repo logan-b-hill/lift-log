@@ -2,12 +2,12 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Lift Log V1.5</title>
+<title>Lift Log V1.6</title>
 <meta name="theme-color" content="#24282c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Lift Log V1.5">
+<meta name="apple-mobile-web-app-title" content="Lift Log V1.6">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -133,7 +133,7 @@ ul,ol{padding-left:20px;margin:6px 0}
 @media(prefers-reduced-motion:no-preference){.timer.go{animation:p 1s ease-in-out 3}@keyframes p{50%{filter:brightness(1.3)}}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <header class="top">
-  <div class="hrow"><h1>Lift Log V1.5</h1><button id="wk" class="wk" type="button">Week 1 of 8</button><div class="sync" id="sync">Loading your log…</div></div>
+  <div class="hrow"><h1>Lift Log V1.6</h1><button id="wk" class="wk" type="button">Week 1 of 8</button><div class="sync" id="sync">Loading your log…</div></div>
   <nav class="tabs" role="tablist"><button data-v="today" aria-selected="true">Today</button><button data-v="history" aria-selected="false">History</button><button data-v="plan" aria-selected="false">Plan</button></nav>
 </header>
 <main>
@@ -188,7 +188,7 @@ ul,ol{padding-left:20px;margin:6px 0}
     </ol>
     <p class="muted" style="margin:0">Good to know: −15, +15 and Skip only change Lift Log's own timer, not the Clock timer. Stop or change the Clock timer from the lock screen. The Lift Log alert above still arrives too, as a backup.</p></details>
     <div class="btnrow"><button class="btn" id="clockTest" type="button">Test with a 10-second timer</button></div></div>
-  <div class="card"><h2 style="margin-top:0">App version</h2><p class="muted" style="margin-top:0"><b>Lift Log V1.5</b> (Dec 16, 2026): optional live rest countdown on the lock screen. Turn on “Also start an iPhone Clock timer” under Rest timer alerts (needs a one-time Shortcut). V1.4: more reliable chime and lock-screen alerts. Updates install by themselves when you have signal.</p><button class="btn" id="updBtn" type="button">Check for update</button> <span class="muted" id="updMsg" role="status"></span></div>
+  <div class="card"><h2 style="margin-top:0">App version</h2><p class="muted" style="margin-top:0"><b>Lift Log V1.6</b> (Dec 16, 2026): the lock-screen alert is re-sent each time you come back to the app during a rest, so a send that got cut off (no signal, or the switch to the Clock timer) gets fixed. V1.5: optional live rest countdown on the lock screen. Turn on “Also start an iPhone Clock timer” under Rest timer alerts (needs a one-time Shortcut). V1.4: more reliable chime and lock-screen alerts. Updates install by themselves when you have signal.</p><button class="btn" id="updBtn" type="button">Check for update</button> <span class="muted" id="updMsg" role="status"></span></div>
   <div id="planbody"></div>
 </section>
 </main>
@@ -428,7 +428,9 @@ async function pushRefresh(force){const old=pushSub();if(!old||!canPush()||Notif
     if(!s)s=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
     const j=s.toJSON();if(j.endpoint!==old.endpoint||j.keys.auth!==old.keys.auth){localStorage.setItem(PK,JSON.stringify({endpoint:j.endpoint,keys:j.keys}));localStorage.setItem(PK+".key",key);
       if(!$("timer").hidden&&tEnd>Date.now())pushSchedule()}}catch(e){}}
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")pushRefresh()});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){pushRefresh();
+  // Re-send the alert time when you come back mid-rest, in case the first send was cut off when the phone switched apps or lost signal.
+  if(!$("timer").hidden&&tEnd>Date.now()+3000&&tTot>1)pushSchedule()}});
 function restLabel(label){try{caches.open("pblog-meta").then(c=>c.put("rest-label",new Response(JSON.stringify({label}),{headers:{"Content-Type":"application/json"}})))}catch(e){}}
 function wakeWanted(){return localStorage.getItem(LS+".wake")!=="0"}
 async function wakeOn(){if(!wakeWanted()||!("wakeLock" in navigator)||wl)return;try{wl=await navigator.wakeLock.request("screen");wl.addEventListener("release",()=>{wl=null})}catch(e){wl=null}}
