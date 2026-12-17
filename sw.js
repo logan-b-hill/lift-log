@@ -1,6 +1,6 @@
 // Offline support. Always opens instantly from the saved copy and refreshes it in the
 // background. A new version (new sw.js) installs quietly and the page reloads once onto it.
-const V = "pblog-app-v13";
+const V = "pblog-app-v14";
 const META = "pblog-meta"; // rest-timer label for alerts, kept across versions
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png"];
 

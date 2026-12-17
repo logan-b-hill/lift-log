@@ -2,12 +2,12 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Lift Log V1.6</title>
+<title>Lift Log V1.7</title>
 <meta name="theme-color" content="#24282c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Lift Log V1.6">
+<meta name="apple-mobile-web-app-title" content="Lift Log V1.7">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -133,7 +133,7 @@ ul,ol{padding-left:20px;margin:6px 0}
 @media(prefers-reduced-motion:no-preference){.timer.go{animation:p 1s ease-in-out 3}@keyframes p{50%{filter:brightness(1.3)}}}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <header class="top">
-  <div class="hrow"><h1>Lift Log V1.6</h1><button id="wk" class="wk" type="button">Week 1 of 8</button><div class="sync" id="sync">Loading your log…</div></div>
+  <div class="hrow"><h1>Lift Log V1.7</h1><button id="wk" class="wk" type="button">Week 1 of 8</button><div class="sync" id="sync">Loading your log…</div></div>
   <nav class="tabs" role="tablist"><button data-v="today" aria-selected="true">Today</button><button data-v="history" aria-selected="false">History</button><button data-v="plan" aria-selected="false">Plan</button></nav>
 </header>
 <main>
@@ -174,21 +174,8 @@ ul,ol{padding-left:20px;margin:6px 0}
     <div class="btnrow"><button class="btn" id="pushBtn" type="button">Turn on rest alerts</button><button class="btn" id="pushTest" type="button" hidden>Send a test alert</button><button class="btn" id="chimeTest" type="button">Play the chime</button></div>
     <p class="muted" style="margin:0 0 8px">The chime is silent when your iPhone is on silent mode, unless headphones are in. The lock-screen alert still buzzes.</p>
     <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="wakeChk" style="width:auto;min-height:0"> Keep screen awake while resting</label>
-    <p class="muted" id="pushMsg" role="status"></p>
-    <h3 style="margin:14px 0 4px">Live countdown on the lock screen</h3>
-    <p class="muted" style="margin-top:0">iPhone only lets real apps put a ticking countdown on the lock screen, so Lift Log can hand your rest off to the built-in Clock timer through a Shortcut. Each time rest starts, your phone flips to Shortcuts for a second and starts the timer; swipe right along the bottom edge (or tap ◀ in the top-left corner) to come back.</p>
-    <label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="clockChk" style="width:auto;min-height:0"> Also start an iPhone Clock timer when rest starts</label>
-    <details style="margin:8px 0"><summary style="font-weight:700">One-time setup (about 2 minutes)</summary>
-    <ol style="padding-left:20px;margin:8px 0;line-height:1.45">
-      <li>Open the <b>Shortcuts</b> app and tap <b>+</b> to make a new shortcut.</li>
-      <li>Search the actions for <b>Get Numbers from Input</b> and add it. If it shows a blue “Input” field, tap it and choose <b>Shortcut Input</b>.</li>
-      <li>Search for <b>Start Timer</b> (the Clock one) and add it below. Tap its number, choose <b>Numbers</b> from the bar above the keyboard, then tap the unit and pick <b>seconds</b>.</li>
-      <li>Tap the name at the top, rename it to exactly <b>Lift Rest</b>, and tap Done.</li>
-      <li>Come back here, tick the box above, and tap <b>Test with a 10-second timer</b>. The first time, tap <b>Open</b> or <b>Allow</b> if your phone asks.</li>
-    </ol>
-    <p class="muted" style="margin:0">Good to know: −15, +15 and Skip only change Lift Log's own timer, not the Clock timer. Stop or change the Clock timer from the lock screen. The Lift Log alert above still arrives too, as a backup.</p></details>
-    <div class="btnrow"><button class="btn" id="clockTest" type="button">Test with a 10-second timer</button></div></div>
-  <div class="card"><h2 style="margin-top:0">App version</h2><p class="muted" style="margin-top:0"><b>Lift Log V1.6</b> (Dec 16, 2026): the lock-screen alert is re-sent each time you come back to the app during a rest, so a send that got cut off (no signal, or the switch to the Clock timer) gets fixed. V1.5: optional live rest countdown on the lock screen. Turn on “Also start an iPhone Clock timer” under Rest timer alerts (needs a one-time Shortcut). V1.4: more reliable chime and lock-screen alerts. Updates install by themselves when you have signal.</p><button class="btn" id="updBtn" type="button">Check for update</button> <span class="muted" id="updMsg" role="status"></span></div>
+    <p class="muted" id="pushMsg" role="status"></p></div>
+  <div class="card"><h2 style="margin-top:0">App version</h2><p class="muted" style="margin-top:0"><b>Lift Log V1.7</b> (Dec 17, 2026): fixes the rest alert that waited until you reopened the app. When you lock the phone or switch apps mid-rest, the alert time is now handed off in a way iPhone finishes sending in the background. The Clock-timer option is removed. V1.4: more reliable chime. Updates install by themselves when you have signal.</p><button class="btn" id="updBtn" type="button">Check for update</button> <span class="muted" id="updMsg" role="status"></span></div>
   <div id="planbody"></div>
 </section>
 </main>
@@ -376,11 +363,7 @@ function tones(t0){const out=[];[660,880,1320,660,880,1320].forEach((f,k)=>{cons
 function clearChime(){chime.forEach(o=>{try{o.stop()}catch(e){}});chime=[];chimeAt=null}
 function bookChime(){clearChime();try{if(!ac||ac.state!=="running"||tTot<=1||beeped)return;const lead=(tEnd-Date.now())/1000;if(lead<.05)return;chimeAt=ac.currentTime+lead;chime=tones(chimeAt)}catch(e){}}
 function beep(){try{unlock();if(ac)tones(ac.currentTime+.05)}catch(e){}try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
-function startTimer(sec,label){$("tl").textContent=label;$("timer").hidden=false;tTot=Math.max(sec,1);tEnd=Date.now()+sec*1000;beeped=false;clearInterval(tInt);unlock();bookChime();tick();tInt=setInterval(tick,250);if(sec>1){restLabel(label);pushSchedule();wakeOn();if(clockWanted())clockStart(sec)}else{pushCancel()}}
-// Optional: hand the rest to the iPhone Clock timer through the "Lift Rest" Shortcut, so a live countdown shows on the lock screen.
-const CK=LS+".clock";
-function clockWanted(){return localStorage.getItem(CK)==="1"}
-function clockStart(sec){try{location.href="shortcuts://run-shortcut?name="+encodeURIComponent("Lift Rest")+"&input=text&text="+Math.round(sec)}catch(e){}}
+function startTimer(sec,label){$("tl").textContent=label;$("timer").hidden=false;tTot=Math.max(sec,1);tEnd=Date.now()+sec*1000;beeped=false;clearInterval(tInt);unlock();bookChime();tick();tInt=setInterval(tick,250);if(sec>1){restLabel(label);pushSchedule();wakeOn()}else{pushCancel()}}
 function tick(){const left=Math.max(0,Math.round((tEnd-Date.now())/1000));$("tt").textContent=Math.floor(left/60)+":"+pad(left%60);$("tb").style.width=(100-left/tTot*100)+"%";
   const go=tEnd<=Date.now();
   // Re-book the chime if the audio clock stalled or it never got booked.
@@ -416,6 +399,12 @@ function pushSend(){clearTimeout(pushT);const sub=pushSub();if(!sub){alertNote("
     if(live&&tEnd>Date.now()+3000&&pushTry<6){alertNote("Lock-screen alert not set yet (no signal?). Retrying…");pushT=setTimeout(pushSend,[1500,3000,5000,8000,12000,15000][pushTry++])}
     else if(live)alertNote("Lock-screen alert couldn't be set. Keep the app open for the chime.")})}
 function pushSchedule(){pushTry=0;pushSend()}
+// When the phone locks or you switch apps, iPhone freezes the page and an ordinary request can stall until you come back.
+// A beacon is handed to the system and finishes in the background, so the server always has the end time.
+function pushBeacon(){const sub=pushSub();if(!sub||$("timer").hidden||tTot<=1||tEnd<=Date.now()+1500||!navigator.sendBeacon)return;
+  try{navigator.sendBeacon(PUSH_URL+"/schedule",new Blob([JSON.stringify({sub,end:tEnd,at:stamp()})],{type:"text/plain"}))}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")pushBeacon()});
+addEventListener("pagehide",pushBeacon);
 function pushCancel(){pushTry=0;pushSend()}
 addEventListener("online",()=>{if(pushT){clearTimeout(pushT);pushSend()}});
 // iPhone can quietly replace or drop the push address. Check it every time the app opens and fix it.
@@ -461,9 +450,6 @@ $("pushTest").addEventListener("click",()=>{const sub=pushSub();if(!sub)return;r
   pushPost("/test",{sub}).catch(e=>pushUI("Test failed ("+(e&&e.message||e)+"). Try turning alerts off and on again."))});
 try{pushUI()}catch(e){}
 $("chimeTest").addEventListener("click",()=>{unlock();beep()});
-$("clockChk").checked=clockWanted();
-$("clockChk").addEventListener("change",ev=>localStorage.setItem(CK,ev.target.checked?"1":"0"));
-$("clockTest").addEventListener("click",()=>clockStart(10));
 pushRefresh();
 
 // ---------- history ----------

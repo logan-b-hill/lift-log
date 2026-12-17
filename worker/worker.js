@@ -34,6 +34,9 @@ async function idFor(env, endpoint) {
   return env.TIMERS.idFromName(b64u.enc(h));
 }
 
+// Small rolling log of timings and push results (no subscriptions, no labels) to debug late alerts.
+function logStub(env) { return env.TIMERS.get(env.TIMERS.idFromName("__log__")); }
+
 async function getKeys(env) {
   return env.TIMERS.get(env.TIMERS.idFromName("__vapid_keys__")).keys();
 }
@@ -42,6 +45,7 @@ export default {
   async fetch(req, env) {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });
     const path = new URL(req.url).pathname;
+    if (req.method === "GET" && path === "/log") return json(req, { ok: true, events: await logStub(env).events() });
     if (req.method === "GET" && (path === "/" || path === "/vapid")) return json(req, { ok: true, key: (await getKeys(env)).pub });
     if (req.method !== "POST") return json(req, { error: "not found" }, 404);
     const o = req.headers.get("Origin");
@@ -57,9 +61,10 @@ export default {
       const end = Number(body.end);
       if (!Number.isFinite(end) || end < Date.now() - 5000 || end > Date.now() + MAX_REST) return json(req, { error: "bad end" }, 400);
       const applied = await stub.schedule(clean, end, at);
+      await logStub(env).add({ ev: "schedule", id: stub.id.toString().slice(0, 6), lead: end - Date.now(), applied, beacon: !req.headers.get("Content-Type")?.includes("json") });
       return json(req, { ok: true, end, applied });
     }
-    if (path === "/cancel") { const applied = await stub.cancel(at); return json(req, { ok: true, applied }); }
+    if (path === "/cancel") { const applied = await stub.cancel(at); await logStub(env).add({ ev: "cancel", id: stub.id.toString().slice(0, 6), applied }); return json(req, { ok: true, applied }); }
     if (path === "/test") { await stub.schedule(clean, Date.now() + 3000, Date.now()); return json(req, { ok: true }); }
     if (path === "/status") { const s = await stub.status(); return json(req, { ok: true, ...s }); }
     return json(req, { error: "not found" }, 404);
@@ -92,6 +97,12 @@ export class Timer extends DurableObject {
     await this.ctx.storage.put("at", at);
     return true;
   }
+  async add(e) {
+    const list = (await this.ctx.storage.get("events")) || [];
+    list.push({ t: new Date().toISOString(), ...e });
+    await this.ctx.storage.put("events", list.slice(-80));
+  }
+  async events() { return (await this.ctx.storage.get("events")) || []; }
   async status() {
     return { pending: !!(await this.ctx.storage.get("end")), last: (await this.ctx.storage.get("last")) || null };
   }
@@ -100,11 +111,13 @@ export class Timer extends DurableObject {
     const end = await this.ctx.storage.get("end");
     if (!sub) return;
     // A rest alert more than 2 minutes late is no use; drop it.
-    if (end && Date.now() - end > 120000) { await this.ctx.storage.delete(["sub", "end"]); await this.ctx.storage.put("last", { status: "late", at: Date.now() }); return; }
+    const lg = (e) => logStub(this.env).add({ id: this.ctx.id.toString().slice(0, 6), late: end ? Date.now() - end : null, ...e }).catch(() => {});
+    if (end && Date.now() - end > 120000) { await this.ctx.storage.delete(["sub", "end"]); await this.ctx.storage.put("last", { status: "late", at: Date.now() }); await lg({ ev: "dropped-late" }); return; }
     let status;
     try { status = (await sendPush(await getKeys(this.env), sub, JSON.stringify({ t: "rest", end }))).status; }
     catch (e) { status = "network"; }
     await this.ctx.storage.put("last", { status, at: Date.now() });
+    await lg({ ev: "push", status });
     // Keep the timer until the push lands, so a retry still has it. Network, rate-limit or server errors retry.
     if (status === "network" || status === 429 || status >= 500) {
       await this.ctx.storage.setAlarm(Date.now() + 2000);
